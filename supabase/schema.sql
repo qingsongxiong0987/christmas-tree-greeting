@@ -78,6 +78,11 @@ create index if not exists memories_memory_date_idx
 alter table public.memories enable row level security;
 alter table public.memories force row level security;
 
+-- 表级权限：即使项目里关掉了「自动授予新表的 API 访问权限」，下面两条也能保证前端可用。
+-- 注意：表级 GRANT 只决定「能不能碰这张表」，具体能读/写哪些行仍然由下面的 RLS 决定。
+grant usage on schema public to anon, authenticated;
+grant select, insert, delete on public.memories to authenticated;
+
 -- 只有白名单用户能看到全部回忆
 drop policy if exists "memories_select_allowed" on public.memories;
 create policy "memories_select_allowed"
