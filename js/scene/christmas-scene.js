@@ -1978,12 +1978,11 @@
       clickPointer.y = -(event.clientY / innerHeight) * 2 + 1;
       clickRaycaster.setFromCamera(clickPointer, camera);
 
-      if (!giftState.opened) {
-        const giftHits = clickRaycaster.intersectObjects([giftHitArea, giftBody, giftLid], true);
-        if (giftHits.length) {
-          onGiftActivate();
-          return;
-        }
+      // 礼盒可以反复点：第一次开盒，之后用来再看一次这封信
+      const giftHits = clickRaycaster.intersectObjects([giftHitArea, giftBody, giftLid], true);
+      if (giftHits.length) {
+        onGiftActivate();
+        return;
       }
 
       const ornamentHits = clickRaycaster.intersectObjects([...memoryOrnaments.values()], true);

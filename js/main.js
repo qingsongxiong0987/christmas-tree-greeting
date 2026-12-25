@@ -123,7 +123,12 @@ function bootScene() {
 }
 
 function handleGiftActivate() {
-  if (!scene || giftOpened) return;
+  if (!scene) return;
+  // 已经开过盒：再点一次就是把那封信重新拿出来
+  if (giftOpened) {
+    if (!album.isOpen()) story.show();
+    return;
+  }
   giftOpened = true;
   giftHint.hidden = true;
   scene.openGift();
@@ -148,6 +153,13 @@ function beginExperience() {
 startButton.addEventListener("click", beginExperience);
 // 整块开场层都可以点，避免只认按钮导致「点了没反应」
 welcome.addEventListener("click", beginExperience);
+
+// 关掉信纸后，把提示按钮放回来，方便再点一次礼盒
+document.querySelector("#storySkip").addEventListener("click", () => {
+  if (!giftOpened) return;
+  giftHint.querySelector(".gift-hint__text").textContent = "再看一次这盒心事";
+  giftHint.hidden = false;
+});
 
 function positionGiftHint() {
   if (giftHint.hidden || !scene) return;
