@@ -134,13 +134,20 @@ function handleGiftActivate() {
 
 giftHint.addEventListener("click", handleGiftActivate);
 
-startButton.addEventListener("click", () => {
+let welcomed = false;
+function beginExperience() {
+  if (welcomed) return;
+  welcomed = true;
   welcome.classList.add("dismissed");
   scene?.start();
   setTimeout(() => {
     if (!giftOpened) giftHint.hidden = false;
   }, reducedMotion ? 300 : 2600);
-});
+}
+
+startButton.addEventListener("click", beginExperience);
+// 整块开场层都可以点，避免只认按钮导致「点了没反应」
+welcome.addEventListener("click", beginExperience);
 
 function positionGiftHint() {
   if (giftHint.hidden || !scene) return;
