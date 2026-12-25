@@ -113,17 +113,18 @@ values ('memories', 'memories', false, 52428800)
 on conflict (id) do update set public = false, file_size_limit = 52428800;
 
 -- 路径约定： {auth.uid()}/{memory_id}/media.* 与 thumb.jpg
--- 未登录无法列出、读取、上传；登录且在白名单里也只能动自己目录下的文件。
+-- 未登录无法列出、读取、上传；白名单里的两个人可以互相看对方的照片和语音，
+-- 但上传和删除只能动自己目录下的文件。
 
 drop policy if exists "memories_bucket_read_own" on storage.objects;
-create policy "memories_bucket_read_own"
+drop policy if exists "memories_bucket_read_allowed" on storage.objects;
+create policy "memories_bucket_read_allowed"
   on storage.objects
   for select
   to authenticated
   using (
     bucket_id = 'memories'
     and public.is_allowed_user()
-    and (storage.foldername(name))[1] = auth.uid()::text
   );
 
 drop policy if exists "memories_bucket_insert_own" on storage.objects;
