@@ -110,9 +110,8 @@ function bootScene() {
     lowPower,
     reducedMotion,
     onGiftActivate: handleGiftActivate,
-    onMemoryOrnamentActivate: () => {
-      showToast("在相册里找到了这颗装饰");
-      album.open();
+    onMemoryOrnamentActivate: memoryId => {
+      album.openMemoryById(memoryId);
     },
     onStarActivate: () => {
       showToast("星星挑了一段回忆给你");

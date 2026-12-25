@@ -256,6 +256,12 @@ export function createAlbum({ store, onScenePause, onTreeSync, ensureSignedIn, o
       const pick = memories[Math.floor(Math.random() * memories.length)];
       openLightbox(pick);
     },
+    /** 点树上的装饰球：直接打开它对应的那条回忆 */
+    async openMemoryById(id) {
+      await open();
+      const target = memories.find(memory => memory.id === id);
+      if (target) openLightbox(target);
+    },
     notifyUploaded(memory) {
       memories = [memory, ...memories].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
       if (isOpen) render();

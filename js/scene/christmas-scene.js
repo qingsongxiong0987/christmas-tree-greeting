@@ -1985,6 +1985,12 @@
         return;
       }
 
+      // 两个小女孩也是「点得动」的引导角色，点她们等于点礼盒
+      if (clickRaycaster.intersectObjects([girlBig, girlSmall], false).length) {
+        onGiftActivate();
+        return;
+      }
+
       const ornamentHits = clickRaycaster.intersectObjects([...memoryOrnaments.values()], true);
       if (ornamentHits.length) {
         let node = ornamentHits[0].object;
