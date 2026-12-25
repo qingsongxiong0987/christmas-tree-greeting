@@ -1,0 +1,235 @@
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 43%, #79465f 0%, #4b2b48 38%, #26182f 72%, #100c1b 100%);
+      color: #f3fbff;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    body::after {
+      position: fixed;
+      z-index: 1;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 48%, transparent 16%, rgba(1, 5, 12, .42) 100%);
+      content: "";
+      pointer-events: none;
+    }
+
+    canvas {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .greeting {
+      position: fixed;
+      z-index: 2;
+      top: 20px;
+      left: 20px;
+      width: min(340px, 42vw);
+      text-align: left;
+      pointer-events: none;
+      text-shadow: 0 0 22px rgba(255, 164, 205, .65);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 900ms ease, transform 900ms ease;
+    }
+
+    body.started .greeting {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .greeting h1 {
+      margin: 0;
+      color: #fff5fa;
+      font-size: clamp(15px, 2.3vw, 25px);
+      font-weight: 400;
+      letter-spacing: .06em;
+    }
+
+    .greeting p {
+      margin: 9px 0 0;
+      color: rgba(255, 225, 238, .72);
+      font: 10px/1.5 "Segoe UI", sans-serif;
+      letter-spacing: .12em;
+    }
+
+    .recipient {
+      position: fixed;
+      z-index: 6;
+      top: max(18px, env(safe-area-inset-top));
+      right: 18px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: min(94vw, 360px);
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 210, 230, .32);
+      border-radius: 18px;
+      background: rgba(38, 21, 43, .64);
+      box-shadow: 0 12px 40px rgba(20, 7, 27, .2), inset 0 1px rgba(255,255,255,.08);
+      backdrop-filter: blur(14px);
+      font: 11px/1.2 "Segoe UI", sans-serif;
+    }
+
+    .recipient label {
+      flex: 0 0 auto;
+      color: rgba(255, 232, 242, .78);
+      letter-spacing: .08em;
+    }
+
+    .recipient input {
+      min-width: 0;
+      flex: 1;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid rgba(255, 215, 232, .24);
+      border-radius: 10px;
+      outline: none;
+      color: #fff6fb;
+      background: rgba(255, 255, 255, .08);
+      font: inherit;
+    }
+
+    .recipient input:focus { border-color: rgba(255, 177, 211, .8); }
+    .recipient input::placeholder { color: rgba(255, 235, 244, .45); }
+
+    .recipient button,
+    .welcome button {
+      flex: 0 0 auto;
+      min-height: 34px;
+      padding: 0 13px;
+      border: 1px solid rgba(255, 213, 230, .4);
+      border-radius: 10px;
+      color: #fff8fc;
+      background: linear-gradient(135deg, rgba(235, 123, 174, .74), rgba(169, 112, 190, .7));
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .recipient button:hover,
+    .welcome button:hover { filter: brightness(1.12); }
+
+    .welcome {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 90px 20px 90px;
+      background: radial-gradient(ellipse at 50% 48%, #4b304c 0%, #211725 72%, #17101e 100%);
+      opacity: 1;
+      transition: opacity 1s ease, visibility 1s ease;
+    }
+
+    .welcome.dismissed {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .welcome-card {
+      width: min(88vw, 540px);
+      text-align: center;
+      animation: welcome-in 1.15s cubic-bezier(.2,.75,.25,1) both;
+    }
+
+    .welcome-kicker {
+      display: block;
+      margin-bottom: 15px;
+      color: rgba(255, 231, 242, .7);
+      font: 10px/1.4 "Segoe UI", sans-serif;
+      letter-spacing: .4em;
+    }
+
+    .welcome h2 {
+      margin: 0;
+      color: #fff6fb;
+      font-size: clamp(32px, 8vw, 64px);
+      font-weight: 400;
+      letter-spacing: .035em;
+      text-shadow: 0 0 35px rgba(255, 168, 205, .46);
+    }
+
+    .welcome p {
+      margin: 18px 0 27px;
+      color: rgba(255, 238, 246, .78);
+      font: 13px/1.8 "Segoe UI", sans-serif;
+      letter-spacing: .08em;
+    }
+
+    .welcome button {
+      min-height: 44px;
+      padding: 0 23px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: .14em;
+      box-shadow: 0 0 28px rgba(238, 143, 191, .24);
+    }
+
+    .error {
+      position: fixed;
+      z-index: 3;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      color: #fff;
+      font: 15px/1.6 "Segoe UI", sans-serif;
+      text-align: center;
+    }
+
+    @keyframes greeting-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes welcome-in {
+      from { opacity: 0; transform: translateY(16px) scale(.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 420px) {
+      .recipient {
+        left: 12px;
+        right: auto;
+        gap: 5px;
+        width: min(170px, calc(50vw - 20px));
+        padding: 7px;
+      }
+      .recipient label { display: none; }
+      .recipient input { height: 30px; padding: 0 7px; }
+      .recipient button {
+        width: 38px;
+        min-height: 30px;
+        padding: 0;
+        overflow: hidden;
+        font-size: 0;
+      }
+      .recipient button::after { content: "复制"; font-size: 10px; }
+      .greeting {
+        top: 70px;
+        right: 12px;
+        left: auto;
+        width: calc(50vw - 24px);
+        text-align: right;
+      }
+      .greeting h1 { font-size: clamp(11px, 3.2vw, 14px); letter-spacing: .01em; }
+      .greeting p { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .greeting, .welcome-card { animation: none; }
+      .greeting, .welcome { transition-duration: 1ms; }
+    }
+  
