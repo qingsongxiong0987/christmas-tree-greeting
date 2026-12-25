@@ -249,6 +249,13 @@ export function createAlbum({ store, onScenePause, onTreeSync, ensureSignedIn, o
     setUser,
     isOpen: () => isOpen,
     getMemories: () => memories,
+    /** 点星星用：随机翻开一段过去的回忆 */
+    async openRandom() {
+      await open();
+      if (!memories.length) return;
+      const pick = memories[Math.floor(Math.random() * memories.length)];
+      openLightbox(pick);
+    },
     notifyUploaded(memory) {
       memories = [memory, ...memories].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
       if (isOpen) render();

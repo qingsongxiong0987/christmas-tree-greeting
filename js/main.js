@@ -116,7 +116,7 @@ function bootScene() {
     },
     onStarActivate: () => {
       showToast("星星挑了一段回忆给你");
-      album.open();
+      album.openRandom();
     }
   });
   return scene;
