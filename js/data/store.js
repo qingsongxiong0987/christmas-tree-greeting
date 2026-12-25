@@ -173,13 +173,20 @@ export function createStore() {
       const user = currentUser;
       if (!user) throw new Error("登录状态已过期，请重新验证邮箱");
       const memoryId = supabaseApi.newMemoryId();
-      const extension = mediaType === "video" ? (file.type.includes("mp4") ? "mp4" : "webm") : "jpg";
+      const extension = mediaType === "video"
+        ? (file.type.includes("mp4") ? "mp4" : "webm")
+        : mediaType === "voice"
+          ? (file.type.includes("mp4") ? "m4a" : file.type.includes("ogg") ? "ogg" : "webm")
+          : "jpg";
+      const fallbackType = mediaType === "video" ? "video/mp4"
+        : mediaType === "voice" ? "audio/webm"
+          : "image/jpeg";
       const { mediaPath, thumbPath } = await supabaseApi.uploadMemoryFiles({
         userId: user.id,
         memoryId,
         full: file,
         thumb,
-        contentType: file.type || (mediaType === "video" ? "video/mp4" : "image/jpeg"),
+        contentType: file.type || fallbackType,
         extension,
         onProgress,
         signal

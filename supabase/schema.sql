@@ -65,7 +65,7 @@ create table if not exists public.memories (
   note text check (note is null or char_length(note) <= 200),
   media_path text not null,
   thumb_path text,
-  media_type text not null check (media_type in ('image', 'video')),
+  media_type text not null check (media_type in ('image', 'video', 'voice')),
   memory_date date,
   created_by uuid not null default auth.uid() references auth.users (id) on delete cascade,
   created_at timestamptz not null default now(),
@@ -162,7 +162,11 @@ create policy "memories_bucket_delete_own"
 -- 上传第一张照片后，把它的 id 换成下面的值再执行，就会固定成为「第一条回忆」。
 -- update public.memories set is_preset = true where id = '在这里填 memory id';
 
--- ---------- 6. 自检 ----------
+-- ---------- 6. 语音留言（旧项目升级时执行） ----------
+-- 这张表原本只允许 image / video。已经跑过本脚本的旧项目，
+-- 请再执行一次 supabase/migrations/002_voice.sql，把 voice 加进去。
+
+-- ---------- 7. 自检 ----------
 -- 登录后可以在 SQL Editor 用下面两句确认权限是否生效（会以 postgres 身份执行，仅作参考）：
 -- select * from public.memories;
 -- select public.is_allowed_user();

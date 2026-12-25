@@ -794,4 +794,191 @@ button {
   .memory-card,
   .primary,
   .ghost { transition-duration: 1ms; }
+
+  .memory-card__voice-bars i,
+  .voice__button.is-recording,
+  .sound-toggle[aria-pressed="true"] .sound-toggle__icon { animation: none; }
 }
+
+/* ---- 音乐盒开关：默认静音，点了才响 ---- */
+.sound-toggle {
+  position: fixed;
+  z-index: 6;
+  left: 18px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px 0 12px;
+  border: 1px solid rgba(255, 213, 230, .32);
+  border-radius: 999px;
+  background: rgba(40, 22, 45, .78);
+  backdrop-filter: blur(10px);
+  color: var(--ink-soft);
+  font: 11px/1.2 "Segoe UI", sans-serif;
+  letter-spacing: .1em;
+  cursor: pointer;
+  transition: color 200ms ease, border-color 200ms ease, background 200ms ease;
+}
+
+.sound-toggle:hover { color: var(--ink); border-color: rgba(255, 190, 220, .6); }
+
+.sound-toggle__icon {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 214, 232, .34);
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+
+.sound-toggle[aria-pressed="true"] {
+  color: var(--ink);
+  background: rgba(64, 30, 60, .86);
+}
+
+.sound-toggle[aria-pressed="true"] .sound-toggle__icon {
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--gold), 0 0 20px rgba(255, 200, 130, .6);
+  animation: sound-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes sound-pulse {
+  0%, 100% { transform: scale(.9); opacity: .8; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+
+@media (max-width: 640px) {
+  .sound-toggle {
+    left: 12px;
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .sound-toggle__label { display: none; }
+}
+
+/* ---- 录音留一段话 ---- */
+.voice {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px dashed rgba(255, 210, 230, .3);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .03);
+}
+
+.voice__copy { min-width: 0; }
+.voice__title { margin: 0 0 3px; color: var(--ink); font: 12px/1.4 "Segoe UI", sans-serif; }
+.voice__hint { margin: 0; color: var(--ink-faint); font: 10px/1.7 "Segoe UI", sans-serif; }
+
+.voice__button {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.voice__button.is-recording {
+  border-color: rgba(255, 150, 165, .7);
+  color: #ffd9dc;
+  background: rgba(180, 54, 74, .28);
+  animation: voice-recording 1.4s ease-in-out infinite;
+}
+
+@keyframes voice-recording {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 120, 140, 0); }
+  50% { box-shadow: 0 0 18px rgba(255, 120, 140, .44); }
+}
+
+@media (max-width: 460px) {
+  .voice { grid-template-columns: 1fr; }
+  .voice__button { justify-self: start; }
+}
+
+/* 语音占满一整行，直接在小窗里试听 */
+.upload__item--voice {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  aspect-ratio: auto;
+}
+
+.upload__item--voice audio {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+}
+
+.upload__item-voice {
+  flex: 0 0 auto;
+  color: var(--ink-soft);
+  font: 11px/1.2 "Segoe UI", sans-serif;
+  letter-spacing: .08em;
+}
+
+.upload__item--voice .upload__item-remove {
+  position: static;
+  flex: 0 0 auto;
+}
+
+.upload__item--voice .upload__item-state {
+  position: static;
+  flex: 0 0 auto;
+  padding: 0;
+  background: none;
+  color: var(--ink-faint);
+  text-align: right;
+}
+
+/* ---- 语音卡片的封面：一排会跳动的音波 ---- */
+.memory-card__media--voice {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: radial-gradient(circle at 32% 26%, #6e4a76, #2d1e3a 74%);
+  color: rgba(255, 236, 246, .82);
+}
+
+.memory-card__voice-bars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+}
+
+.memory-card__voice-bars i {
+  display: block;
+  width: 4px;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd99a, #f087b5);
+  opacity: .85;
+  animation: voice-bar 1.4s ease-in-out infinite;
+}
+
+.memory-card__voice-bars i:nth-child(2) { animation-delay: .12s; }
+.memory-card__voice-bars i:nth-child(3) { animation-delay: .24s; }
+.memory-card__voice-bars i:nth-child(4) { animation-delay: .36s; }
+.memory-card__voice-bars i:nth-child(5) { animation-delay: .48s; }
+.memory-card__voice-bars i:nth-child(6) { animation-delay: .6s; }
+.memory-card__voice-bars i:nth-child(7) { animation-delay: .72s; }
+
+@keyframes voice-bar {
+  0%, 100% { transform: scaleY(.3); }
+  50% { transform: scaleY(1); }
+}
+
+.memory-card__voice-label {
+  font: 10px/1.4 "Segoe UI", sans-serif;
+  letter-spacing: .14em;
+}
+
+.lightbox__stage audio { width: min(84vw, 460px); }
+

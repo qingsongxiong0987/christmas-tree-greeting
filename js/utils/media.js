@@ -146,6 +146,17 @@ export function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
 
+export function formatDuration(seconds) {
+  const total = Math.max(0, Math.round(seconds || 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+export function mediaLabel(type) {
+  if (type === "video") return "视频";
+  if (type === "voice") return "语音";
+  return "照片";
+}
+
 export function formatDate(value) {
   if (!value) return "还没写日期";
   const date = new Date(value);

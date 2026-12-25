@@ -6,6 +6,7 @@ import { createStory } from "./ui/story.js";
 import { createAlbum } from "./ui/album.js";
 import { createUpload } from "./ui/upload.js";
 import { showToast } from "./ui/toast.js";
+import { createMusicBox } from "./audio/music-box.js";
 
 const welcome = document.querySelector("#welcome");
 const startButton = document.querySelector("#startButton");
@@ -21,6 +22,21 @@ const lowPower = reducedMotion
   || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
 
 const store = createStore();
+
+/* ---------- 音乐盒：默认静音，点了左下角开关才响 ---------- */
+const soundToggle = document.querySelector("#soundToggle");
+const soundLabel = document.querySelector("#soundLabel");
+
+const music = createMusicBox({
+  onChange: enabled => {
+    soundToggle.setAttribute("aria-pressed", String(enabled));
+    soundLabel.textContent = enabled ? "音乐盒 · 开" : "音乐盒 · 关";
+  }
+});
+
+soundToggle.addEventListener("click", () => {
+  if (music.toggle()) showToast("八音盒打开了，想安静一会儿再点一下");
+});
 
 let scene = null;
 let giftOpened = false;
@@ -46,6 +62,7 @@ const upload = createUpload({
     scene?.syncMemoryOrnaments(album.getMemories());
     scene?.flashLights();
     scene?.popMemoryOrnament(memory.id);
+    music.playUploaded();
     showToast("这段回忆已经挂到树上了");
   }
 });
@@ -114,8 +131,15 @@ function bootScene() {
       album.openMemoryById(memoryId);
     },
     onStarActivate: () => {
+      music.playStar();
       showToast("星星挑了一段回忆给你");
       album.openRandom();
+    },
+    onAppleActivate: (count, full) => {
+      music.playApple(count);
+      showToast(full
+        ? "小苹果已经挂满小灯了，再点一下它会一起闪"
+        : `小苹果上挂好了第 ${count} 颗小灯`);
     }
   });
   return scene;
@@ -130,6 +154,7 @@ function handleGiftActivate() {
   }
   giftOpened = true;
   giftHint.hidden = true;
+  music.playGift();
   scene.openGift();
   scene.focusOnGift().then(() => {
     setTimeout(() => story.show(), reducedMotion ? 120 : 420);

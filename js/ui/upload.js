@@ -1,5 +1,5 @@
 import { config } from "../config.js";
-import { compressImage, createThumbnail, inspectVideo, grabVideoPoster, formatBytes, todayISO } from "../utils/media.js";
+import { compressImage, createThumbnail, inspectVideo, grabVideoPoster, formatBytes, formatDuration, todayISO } from "../utils/media.js";
 import { showToast } from "./toast.js";
 
 /**
@@ -19,12 +19,151 @@ export function createUpload({ store, onUploaded }) {
   const progressStatus = document.querySelector("#uploadStatus");
   const submitButton = document.querySelector("#uploadSubmit");
   const cancelButton = document.querySelector("#uploadCancel");
+  const voiceButton = document.querySelector("#voiceRecord");
+  const voiceHint = document.querySelector("#voiceHint");
 
   let items = [];
   let busy = false;
   let controller = null;
 
+  /* ---------- 语音留言：浏览器直接录音，点上传才发出去 ---------- */
+  const voiceSupported = Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
+  let recorder = null;
+  let recordStream = null;
+  let recordChunks = [];
+  let recordTimer = null;
+  let recordStartedAt = 0;
+  let recordSeconds = 0;
+  let recordSession = 0;
+
+  function setRecordingUi(recording) {
+    voiceButton.classList.toggle("is-recording", recording);
+    voiceButton.textContent = recording ? `停止录音 · ${formatDuration(recordSeconds)}` : "开始录音";
+    voiceHint.textContent = recording
+      ? "正在录音，说完了点一下停止"
+      : "最多 60 秒，说完了再点一次停止；录音只有点「放进回忆盒」后才会上传";
+  }
+
+  function stopStream() {
+    recordStream?.getTracks().forEach(track => track.stop());
+    recordStream = null;
+  }
+
+  function pickAudioMime() {
+    const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+    return candidates.find(type => window.MediaRecorder.isTypeSupported?.(type)) || "";
+  }
+
+  function addVoiceItem(blob, seconds, mimeType) {
+    const extension = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
+    const file = new File([blob], `voice-${Date.now()}.${extension}`, {
+      type: mimeType || blob.type || "audio/webm"
+    });
+    items.push({
+      file,
+      kind: "voice",
+      objectUrl: URL.createObjectURL(file),
+      seconds,
+      state: "pending",
+      error: ""
+    });
+    renderPreview();
+  }
+
+  function stopRecording() {
+    if (recordTimer) {
+      clearInterval(recordTimer);
+      recordTimer = null;
+    }
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    setRecordingUi(false);
+  }
+
+  async function startRecording() {
+    if (!voiceSupported) {
+      showToast("这个浏览器不支持录音，换个浏览器试试", { error: true });
+      return;
+    }
+    if (recorder) return;
+    if (items.some(item => item.kind === "voice")) {
+      showToast("一次只放一段语音，先删掉上面那条", { error: true });
+      return;
+    }
+
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      showToast("拿不到麦克风权限，检查一下浏览器的麦克风设置", { error: true });
+      return;
+    }
+
+    recordStream = stream;
+    recordChunks = [];
+    const mimeType = pickAudioMime();
+    const session = ++recordSession;
+    try {
+      recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    } catch {
+      stopStream();
+      showToast("这台设备录不了音，换个浏览器试试", { error: true });
+      return;
+    }
+
+    recorder.addEventListener("dataavailable", event => {
+      if (event.data && event.data.size) recordChunks.push(event.data);
+    });
+    recorder.addEventListener("stop", () => {
+      const type = recorder?.mimeType || mimeType || "audio/webm";
+      const blob = new Blob(recordChunks, { type });
+      recordChunks = [];
+      recorder = null;
+      stopStream();
+      if (session !== recordSession) return; // 面板已经关掉或重置，这段直接丢掉
+      if (blob.size < 1200) {
+        showToast("这段太短了，再录长一点点", { error: true });
+        return;
+      }
+      addVoiceItem(blob, Math.max(1, recordSeconds), type);
+    });
+
+    recordSeconds = 0;
+    recordStartedAt = performance.now();
+    recorder.start();
+    setRecordingUi(true);
+    recordTimer = setInterval(() => {
+      recordSeconds = (performance.now() - recordStartedAt) / 1000;
+      if (recordSeconds >= 60) {
+        showToast("最多 60 秒，已经帮你停下了");
+        stopRecording();
+        return;
+      }
+      voiceButton.textContent = `停止录音 · ${formatDuration(recordSeconds)}`;
+    }, 200);
+  }
+
+  voiceButton.addEventListener("click", () => {
+    if (recorder) stopRecording();
+    else startRecording();
+  });
+
+  if (!voiceSupported) {
+    voiceButton.disabled = true;
+    voiceHint.textContent = "这个浏览器不支持录音，照片和视频还是可以放的";
+  }
+
   function reset() {
+    recordSession += 1;
+    if (recordTimer) {
+      clearInterval(recordTimer);
+      recordTimer = null;
+    }
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    recorder = null;
+    recordChunks = [];
+    stopStream();
+    setRecordingUi(false);
+
     items.forEach(item => item.objectUrl && URL.revokeObjectURL(item.objectUrl));
     items = [];
     previewList.innerHTML = "";
@@ -75,6 +214,16 @@ export function createUpload({ store, onUploaded }) {
         img.src = item.objectUrl;
         img.alt = item.file.name;
         li.appendChild(img);
+      } else if (item.kind === "voice") {
+        li.classList.add("upload__item--voice");
+        const label = document.createElement("span");
+        label.className = "upload__item-voice";
+        label.textContent = `语音 ${formatDuration(item.seconds)}`;
+        const audio = document.createElement("audio");
+        audio.controls = true;
+        audio.preload = "metadata";
+        audio.src = item.objectUrl;
+        li.append(label, audio);
       } else {
         const video = document.createElement("video");
         video.src = item.objectUrl;
@@ -102,7 +251,7 @@ export function createUpload({ store, onUploaded }) {
       state.textContent = item.state === "done" ? "已放进盒子"
         : item.state === "error" ? (item.error || "失败")
           : item.state === "uploading" ? "上传中"
-            : item.kind === "video" ? "视频" : "照片";
+            : item.kind === "video" ? "视频" : item.kind === "voice" ? "待上传" : "照片";
       li.appendChild(state);
 
       previewList.appendChild(li);
@@ -185,6 +334,8 @@ export function createUpload({ store, onUploaded }) {
       payload = compressed.blob;
       setProgress(0, `${baseLabel}正在生成缩略图…`);
       thumb = await createThumbnail(compressed.blob);
+    } else if (item.kind === "voice") {
+      setProgress(0, `${baseLabel}正在准备这段语音…`);
     } else {
       setProgress(0, `${baseLabel}正在生成视频封面…`);
       thumb = await grabVideoPoster(item.file).catch(() => null);
@@ -223,7 +374,7 @@ export function createUpload({ store, onUploaded }) {
     if (busy) return;
     const pending = items.filter(item => item.state !== "done");
     if (!pending.length) {
-      showToast("先选一张照片或一个视频吧");
+      showToast("先选一张照片、一个视频，或者录一段语音吧");
       return;
     }
     busy = true;

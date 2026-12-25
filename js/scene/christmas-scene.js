@@ -15,7 +15,8 @@
       reducedMotion = false,
       onGiftActivate = () => {},
       onMemoryOrnamentActivate = () => {},
-      onStarActivate = () => {}
+      onStarActivate = () => {},
+      onAppleActivate = () => {}
     } = {}) {
     let animationStarted = false;
     let elapsed = 0;
@@ -1689,6 +1690,26 @@
       giftHalo.scale.setScalar(2.4 + openProgress * 1.5);
       giftWarmLight.intensity = openProgress * 4.2 * (0.92 + Math.sin(ambienceTime * 3.1) * 0.08);
 
+      // 小苹果：慢慢自转，被点到时鼓一下，小灯一颗颗亮起来
+      applePulse = Math.max(0, applePulse - delta * 1.6);
+      appleRoot.rotation.y += delta * 0.16;
+      const appleSquash = Math.sin(applePulse * Math.PI) * 0.09;
+      appleBody.scale.set(1 + appleSquash, 0.95 - appleSquash, 1 + appleSquash);
+      appleHalo.material.opacity =
+        (appleGemCount / APPLE_GEM_LIMIT) * 0.16 + applePulse * 0.5
+        + Math.sin(ambienceTime * 1.7) * 0.02;
+      for (const gem of appleGems) {
+        const expansion = gem.userData.shown ? 1 : 0.0001;
+        if (gem.userData.popAt < 1) {
+          gem.userData.popAt = Math.min(1, gem.userData.popAt + delta / 0.42);
+        }
+        const pop = gem.userData.popAt;
+        const spring = 1 + Math.sin(pop * Math.PI) * 0.5;
+        gem.scale.setScalar(expansion * Math.min(1, pop * 1.6) * spring);
+        gem.material.emissiveIntensity =
+          0.8 + Math.sin(ambienceTime * 3 + gem.userData.phase) * 0.22 + applePulse;
+      }
+
       // 两个小女孩与小 Santa：轻微呼吸/摇摆
       characterGroup.children.forEach((character, characterIndex) => {
         const phase = character.userData.phase;
@@ -1847,6 +1868,156 @@
       lightBurst = 1;
     }
 
+    /* ---------------- 可以一起装饰的小苹果 ---------------- */
+    // 摆在树前最靠里的空地上：不和礼盒的点击球重叠，手机上也在画面里
+    const appleRoot = new THREE.Group();
+    appleRoot.position.set(0.35, 0.03, 4.6);
+    appleRoot.rotation.y = 0.35;
+    propStages[5].add(appleRoot);
+
+    const APPLE_RADIUS = 0.36;
+    const appleBody = new THREE.Mesh(
+      new THREE.SphereGeometry(APPLE_RADIUS, 26, 20),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xd93a45,
+        emissive: 0x6d1220,
+        emissiveIntensity: 0.34,
+        roughness: 0.28,
+        metalness: 0.06,
+        clearcoat: 0.72,
+        clearcoatRoughness: 0.24
+      })
+    );
+    appleBody.scale.set(1, 0.95, 1);
+    appleBody.position.y = APPLE_RADIUS * 0.98;
+    appleRoot.add(appleBody);
+
+    const appleStem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.028, 0.16, 8),
+      new THREE.MeshStandardMaterial({ color: 0x7c4a2c, roughness: 0.6 })
+    );
+    appleStem.position.y = APPLE_RADIUS * 1.96;
+    appleStem.rotation.z = 0.14;
+    appleRoot.add(appleStem);
+
+    const appleLeaf = new THREE.Mesh(
+      new THREE.SphereGeometry(0.1, 12, 8),
+      new THREE.MeshStandardMaterial({
+        color: 0x5f9b58,
+        emissive: 0x1d3a1c,
+        emissiveIntensity: 0.32,
+        roughness: 0.42
+      })
+    );
+    appleLeaf.scale.set(1.5, 0.28, 0.72);
+    appleLeaf.position.set(0.11, APPLE_RADIUS * 1.94, 0.02);
+    appleLeaf.rotation.z = 0.5;
+    appleRoot.add(appleLeaf);
+
+    const appleHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: createGlowTexture(THREE, "#ffd0a0", 96),
+      color: 0xffb98a,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    }));
+    appleHalo.scale.setScalar(1.15);
+    appleHalo.position.y = APPLE_RADIUS * 1.2;
+    appleRoot.add(appleHalo);
+
+    // 每点一下苹果就挂一颗小灯，慢慢把它装饰满；数量记在本机，下次打开还在
+    const APPLE_GEM_LIMIT = 22;
+    const APPLE_GEM_KEY = "xmas-apple-gems";
+    const appleGemColors = [0xffd77b, 0xff8fba, 0xd7b4ff, 0xfff0c8, 0x93e0c8];
+    const appleGems = [];
+    const appleGemGeometry = new THREE.SphereGeometry(0.032, 8, 6);
+    let appleGemCount = 0;
+    let applePulse = 0;
+
+    function appleGemPoint(index) {
+      // 黄金角螺旋，保证小灯均匀铺在苹果表面而不挤在一起
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      const t = (index + 0.5) / APPLE_GEM_LIMIT;
+      const y = 1 - t * 1.62;
+      const ring = Math.sqrt(Math.max(0, 1 - y * y));
+      const angle = index * goldenAngle;
+      return new THREE.Vector3(Math.cos(angle) * ring, y, Math.sin(angle) * ring)
+        .multiplyScalar(APPLE_RADIUS * 1.02);
+    }
+
+    function ensureAppleGems() {
+      while (appleGems.length < APPLE_GEM_LIMIT) {
+        const index = appleGems.length;
+        const color = appleGemColors[index % appleGemColors.length];
+        const gem = new THREE.Mesh(
+          appleGemGeometry,
+          new THREE.MeshPhysicalMaterial({
+            color,
+            emissive: color,
+            emissiveIntensity: 0.9,
+            roughness: 0.18,
+            metalness: 0.12,
+            clearcoat: 0.6
+          })
+        );
+        const point = appleGemPoint(index);
+        gem.position.set(point.x, point.y + APPLE_RADIUS * 0.98, point.z);
+        gem.userData.phase = index * 0.6;
+        gem.userData.shown = index < appleGemCount;
+        gem.userData.popAt = 1;
+        gem.scale.setScalar(gem.userData.shown ? 1 : 0.0001);
+        appleRoot.add(gem);
+        appleGems.push(gem);
+      }
+    }
+
+    function readAppleGems() {
+      try {
+        const stored = Number(localStorage.getItem(APPLE_GEM_KEY));
+        if (!Number.isFinite(stored)) return 0;
+        return Math.max(0, Math.min(APPLE_GEM_LIMIT, Math.round(stored)));
+      } catch {
+        return 0;
+      }
+    }
+
+    function writeAppleGems(value) {
+      try {
+        localStorage.setItem(APPLE_GEM_KEY, String(value));
+      } catch {
+        // 隐私模式下写不进去也没关系，只是下次不记得
+      }
+    }
+
+    function decorateApple() {
+      ensureAppleGems();
+      applePulse = 1;
+      if (appleGemCount >= APPLE_GEM_LIMIT) {
+        // 已经挂满：每点一次就让所有小灯重新闪一遍
+        appleGems.forEach(gem => { gem.userData.popAt = 0; });
+        onAppleActivate(appleGemCount, true);
+        return;
+      }
+      appleGemCount += 1;
+      const gem = appleGems[appleGemCount - 1];
+      gem.userData.shown = true;
+      gem.userData.popAt = 0;
+      writeAppleGems(appleGemCount);
+      onAppleActivate(appleGemCount, appleGemCount >= APPLE_GEM_LIMIT);
+    }
+
+    appleGemCount = readAppleGems();
+    ensureAppleGems();
+
+    // 手机上苹果很小，用不可见的碰撞球扩大点击区域
+    const appleHitArea = new THREE.Mesh(
+      new THREE.SphereGeometry(APPLE_RADIUS * 1.6, 8, 6),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    appleHitArea.position.y = APPLE_RADIUS;
+    appleRoot.add(appleHitArea);
+
     /* ---------------- 两个小女孩 + 小 Santa ---------------- */
     const characterGroup = new THREE.Group();
     scene.add(characterGroup);
@@ -1988,6 +2159,12 @@
       // 两个小女孩也是「点得动」的引导角色，点她们等于点礼盒
       if (clickRaycaster.intersectObjects([girlBig, girlSmall], false).length) {
         onGiftActivate();
+        return;
+      }
+
+      // 小苹果：点一下就挂一颗小灯
+      if (clickRaycaster.intersectObject(appleHitArea, false).length) {
+        decorateApple();
         return;
       }
 

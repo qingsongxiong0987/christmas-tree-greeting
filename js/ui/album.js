@@ -1,6 +1,6 @@
 import { createMemoryCard } from "./memory-card.js";
 import { showToast } from "./toast.js";
-import { formatDate } from "../utils/media.js";
+import { formatDate, mediaLabel } from "../utils/media.js";
 
 /**
  * 回忆相册面板：列表状态、图片放大、视频播放、删除二次确认。
@@ -162,7 +162,7 @@ export function createAlbum({ store, onScenePause, onTreeSync, ensureSignedIn, o
     activeMemory = memory;
     lightbox.hidden = false;
     lightboxTitle.textContent = memory.title;
-    lightboxMeta.textContent = `${formatDate(memory.date)} · ${memory.mediaType === "video" ? "视频" : "照片"}`;
+    lightboxMeta.textContent = `${formatDate(memory.date)} · ${mediaLabel(memory.mediaType)}`;
     lightboxNote.textContent = memory.note || "";
     lightboxStage.innerHTML = '<p class="media-loading">正在取回这段回忆…</p>';
     lightboxDelete.hidden = !store.canDelete(memory);
@@ -184,6 +184,16 @@ export function createAlbum({ store, onScenePause, onTreeSync, ensureSignedIn, o
           lightboxStage.innerHTML = '<p class="media-loading">视频打不开，可能签名地址过期了，关掉重开一次试试。</p>';
         });
         lightboxStage.appendChild(video);
+      } else if (memory.mediaType === "voice") {
+        const audio = document.createElement("audio");
+        audio.src = url;
+        audio.controls = true;
+        audio.autoplay = true;
+        audio.preload = "metadata";
+        audio.addEventListener("error", () => {
+          lightboxStage.innerHTML = '<p class="media-loading">这段语音打不开，关掉重开一次试试。</p>';
+        });
+        lightboxStage.appendChild(audio);
       } else {
         const img = new Image();
         img.alt = memory.title;
