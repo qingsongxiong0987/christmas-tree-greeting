@@ -8,7 +8,18 @@ export function initGreeting({ onChange } = {}) {
   const welcomeMessage = document.querySelector("#welcomeMessage");
   const copyButton = document.querySelector("#copyLink");
 
-  const initialName = new URLSearchParams(location.search).get("name") || "";
+  const STORAGE_KEY = "xmas-friend-name";
+
+  function readStoredName() {
+    try {
+      return localStorage.getItem(STORAGE_KEY) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  // 登录回跳时 ?name= 会被回调参数挤掉，所以名字也存一份在本地
+  const initialName = new URLSearchParams(location.search).get("name") || readStoredName();
   let friendName = "";
 
   function update(value) {
@@ -16,6 +27,11 @@ export function initGreeting({ onChange } = {}) {
     const displayName = friendName || "亲爱的朋友";
     title.textContent = `Merry Christmas, ${displayName}`;
     welcomeMessage.textContent = `为 ${displayName} 准备了一份冬日里的小小惊喜`;
+    try {
+      if (friendName) localStorage.setItem(STORAGE_KEY, friendName);
+    } catch {
+      // 隐私模式下存不了也不影响本次显示
+    }
     onChange?.(friendName);
   }
 
