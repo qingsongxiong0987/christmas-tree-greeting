@@ -30,7 +30,10 @@ export function createStory({ store, getFriendName, openAlbum }) {
       const memories = await store.list();
       const first = memories[0];
       if (!first) {
-        memoryBox.innerHTML = '<p class="sheet__text" style="margin:0">盒子里还没有照片，等你放第一段回忆进来。</p>';
+        const signedIn = store.isDemo || Boolean(store.getUser());
+        memoryBox.innerHTML = signedIn
+          ? '<p class="sheet__text" style="margin:0">盒子里还没有照片，等你放第一段回忆进来。</p>'
+          : '<p class="sheet__text" style="margin:0">第一条回忆在盒子里等你——登录后就能看到它。</p>';
         return;
       }
       memoryBox.innerHTML = "";

@@ -6,8 +6,8 @@
  * 方便在接入 Supabase 之前先看效果。
  */
 export const config = {
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: "https://gcdcvfvfycopzxofyikh.supabase.co",
+  supabaseAnonKey: "sb_publishable_FjHwHQL0cFKoCvv8uDG6PA_m8kOifxC",
   storageBucket: "memories",
   signedUrlSeconds: 60 * 60,
 
