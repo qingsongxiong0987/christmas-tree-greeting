@@ -10,7 +10,7 @@ let clientPromise = null;
 export function getClient() {
   if (!isConfigured) return Promise.resolve(null);
   if (!clientPromise) {
-    clientPromise = import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")
+    clientPromise = import("../../vendor/supabase.js")
       .then(({ createClient }) => createClient(config.supabaseUrl, config.supabaseAnonKey, {
         auth: {
           persistSession: true,

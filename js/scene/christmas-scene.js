@@ -1,8 +1,8 @@
     import * as THREE from "three";
-    import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
-    import { EffectComposer } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js";
-    import { RenderPass } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js";
-    import { UnrealBloomPass } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js";
+    import { OrbitControls } from "../../vendor/three/jsm/controls/OrbitControls.js";
+    import { EffectComposer } from "../../vendor/three/jsm/postprocessing/EffectComposer.js";
+    import { RenderPass } from "../../vendor/three/jsm/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "../../vendor/three/jsm/postprocessing/UnrealBloomPass.js";
     import { createGirlCharacter, createSantaCharacter } from "./characters.js";
     import { createGlowTexture } from "./textures.js";
 
